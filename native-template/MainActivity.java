@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileChooserCallback;
     private String startUrl;
+    private boolean allowTailscaleHttp;
     private final Set<String> allowedHosts = new HashSet<>();
 
     @Override
@@ -66,7 +67,8 @@ public class MainActivity extends Activity {
 
                 if (host != null && allowedHosts.contains(host.toLowerCase(Locale.ROOT))
                         && ("https".equalsIgnoreCase(scheme)
-                        || ("http".equalsIgnoreCase(scheme) && isTailscaleIPv4(host)))) {
+                        || (allowTailscaleHttp && "http".equalsIgnoreCase(scheme)
+                        && isTailscaleIPv4(host)))) {
                     return false;
                 }
 
@@ -150,6 +152,7 @@ public class MainActivity extends Activity {
                     new String(output.toByteArray(), StandardCharsets.UTF_8));
 
             startUrl = config.getString("startUrl");
+            allowTailscaleHttp = !"production".equals(config.getString("environment"));
             JSONArray hosts = config.getJSONArray("allowedHosts");
             for (int i = 0; i < hosts.length(); i++) {
                 allowedHosts.add(hosts.getString(i).toLowerCase(Locale.ROOT));
@@ -159,8 +162,8 @@ public class MainActivity extends Activity {
             String parsedHost = parsed.getHost();
             String scheme = parsed.getScheme();
             boolean allowedScheme = "https".equalsIgnoreCase(scheme)
-                    || ("http".equalsIgnoreCase(scheme) && parsedHost != null
-                    && isTailscaleIPv4(parsedHost));
+                    || (allowTailscaleHttp && "http".equalsIgnoreCase(scheme)
+                    && parsedHost != null && isTailscaleIPv4(parsedHost));
             if (!allowedScheme
                     || parsedHost == null
                     || !allowedHosts.contains(parsedHost.toLowerCase(Locale.ROOT))
