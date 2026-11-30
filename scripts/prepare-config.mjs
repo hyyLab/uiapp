@@ -27,8 +27,8 @@ if (!Array.isArray(config.allowedHosts)
 }
 
 const placeholderHost = 'YOUR-CONSOLE-DOMAIN';
-const isPlaceholder = url.hostname.toLowerCase() === placeholderHost.toLowerCase();
 const normalizedAllowedHosts = config.allowedHosts.map((host) => host.toLowerCase());
+const isPlaceholder = url.hostname.toLowerCase() === placeholderHost.toLowerCase();
 
 if (environment === 'production'
     && (isPlaceholder || normalizedAllowedHosts.includes(placeholderHost.toLowerCase()))) {
@@ -40,8 +40,8 @@ if (isPlaceholder) {
     throw new Error('Placeholder startUrl requires the matching placeholder in allowedHosts.');
   }
   console.warn(
-    'WARNING: startUrl is still YOUR-CONSOLE-DOMAIN. The APK will show the configuration '
-    + ' 안내 page until a real HTTPS console URL is configured.'
+    'WARNING: startUrl is still YOUR-CONSOLE-DOMAIN. The APK will display a configuration '
+    + 'message until a real HTTPS console URL is configured.'
   );
 } else if (!normalizedAllowedHosts.includes(url.host.toLowerCase())) {
   throw new Error('startUrl host must be included in allowedHosts.');
