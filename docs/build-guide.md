@@ -30,18 +30,20 @@ npm install
 
 ## 3. 配置远程控制台入口
 
-分别编辑：
+UIAPP 壳工程不托管 Web 控制台，也没有预设控制台域名。先确认你已部署的控制台 HTTPS 地址，再分别编辑：
 
 - `config/development.json`
 - `config/testing.json`
 - `config/production.json`
 
-将 `startUrl` 中的 `https://YOUR-CONSOLE-DOMAIN/` 替换为对应环境的真实 HTTPS 地址，并将 `allowedHosts` 中的占位主机替换为允许在 App 内加载的主机名。
+将 `startUrl` 设置为完整 HTTPS URL，并将该 URL 的主机名填写到 `allowedHosts`。初始配置为空；development/testing 空配置允许构建并在 App 启动时显示配置指引，production 空配置会被拒绝。
+
+完整示例、字段解释和首次启动提示页说明见 [首次配置远程控制台](first-run-config.md)。
 
 约束：
 
 - 不填写具体 IP，不使用 HTTP。
-- `allowedHosts` 是精确 host 白名单；需要跨子域导航时逐个列出。
+- `allowedHosts` 是精确 hostname 白名单，不含协议、路径或通配符；需要跨子域导航时逐个列出。
 - 不要将密码、Cookie、Token 或其他秘密写入配置。
 - 正式发布必须使用 production 配置。
 
@@ -90,6 +92,8 @@ npm run cap:sync:prod
 
 这些命令先运行 `scripts/prepare-config.mjs`，将选定环境的非秘密配置写入 `www/remote-config.json`，再运行 `cap sync android`。Capacitor 会将文件复制到 `android/app/src/main/assets/public/remote-config.json`，供原生 Activity 读取。
 
+development/testing 未配置时会生成空配置并显示警告；APK 启动后展示配置指引页，不会加载占位 URL。production 必须先填写真实 HTTPS URL 和白名单，否则同步会失败。
+
 生产环境不使用 Capacitor `server.url` / `server.allowNavigation` 承载远程页面；生产 WebView 由自定义 MainActivity 加载配置的 HTTPS URL。
 
 ## 6. AndroidManifest、网络和权限说明
@@ -101,7 +105,7 @@ npm run cap:sync:prod
 - `android:networkSecurityConfig`：应用网络安全策略，仅信任系统 CA，禁止 cleartext。
 - Launcher Activity：`com.hyylab.uiapp.MainActivity`，`exported=true`，符合 Android 12+ 对带 intent-filter Activity 的要求。
 
-没有申请存储读写权限、媒体库权限或相机权限。网页图片上传通过 WebView 的 `onShowFileChooser` 启动系统 `ACTION_GET_CONTENT` 图片选择器，系统将选中的 content URI 回传给网页。用户取消时回传 null 并清理回调。该方式不需要广泛存储权限。
+没有申请存储读写权限、媒体库权限或相机权限。网页图片上传通过 WebView 的 `onShowFileChooser` 启动系统 `ACTION_GET_CONTENT` 图片选择器，系统将选中的 content URI 回传给网页。该方式不需要广泛存储权限。
 
 当前范围是单张图片选择，不包括相机拍摄、多图选择或目录浏览。既有 Web 控制台仍需通过 HTML `input type="file"` 发起选择，并使用原有上传 API 完成上传。请在真机上验证从选择到服务端收到图片的完整流程。
 
