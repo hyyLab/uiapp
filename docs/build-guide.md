@@ -26,13 +26,35 @@ https://capacitorjs.com/docs/getting-started/environment-setup
     cd UIAPP
     npm install
 
-首次创建 Android 原生工程时（仓库还没有 android/ 目录）：
+首次创建 Android 原生工程：
 
     npx cap add android
 
-生成后将完整 android/ 工程纳入 Git 版本控制。后续开发者无需重复执行 cap add android。
+生成后必须将完整 android/ 工程纳入 Git 版本控制。后续开发者无需重复执行 cap add android。
 
-## 3. 配置远程控制台地址
+## 3. 安装生产 WebView Activity
+
+本项目不将 Capacitor server.url / allowNavigation 用作生产远程站点加载配置，因为 Capacitor 官方将其定义为 Live Reload / 开发用途。
+
+首次生成 Android 工程后：
+
+1. 将 native-template/MainActivity.java 复制到 android/app/src/main/java/com/hyylab/uiapp/MainActivity.java。
+2. 删除 Capacitor 模板生成的同路径默认 MainActivity.java，再放入本项目模板。
+3. 确认 AndroidManifest.xml 中 launcher Activity 仍指向 .MainActivity，并保留 INTERNET 权限。
+4. 确认 app/build.gradle 的 namespace / applicationId 为 com.hyylab.uiapp。
+5. 在 android/variables.gradle 中将 minSdkVersion 设置为 26。
+6. 将上述生成工程及 MainActivity 一并提交 Git。
+
+MainActivity 负责：
+- 从 assets/public/remote-config.json 读取 URL 与白名单。
+- 创建原生 WebView 并加载远程 HTTPS 控制台。
+- 仅在白名单 HTTPS host 内部导航。
+- 将外部链接交给系统浏览器。
+- 处理 Android 返回键。
+- 通过系统文件选择器选择图片并回传网页。
+- 证书错误时取消连接，主页面加载失败时提供重试。
+
+## 4. 配置远程控制台地址
 
 编辑对应环境文件：
 
@@ -45,37 +67,27 @@ https://capacitorjs.com/docs/getting-started/environment-setup
 注意：
 - 不要填写具体 IP。
 - 不要使用 HTTP。
-- allowedHosts 只填写需要在应用内加载的可信主机。
+- allowedHosts 只填写确实需要在应用内加载的可信主机。
 - 不要把密码、Cookie、Token 等秘密写入配置文件。
 - 正式构建必须选择 production 环境。
 
-## 4. 同步 Capacitor
+## 5. 生成环境配置并同步 Capacitor
 
-开发环境（macOS/Linux）：
+开发环境：
 
-    UIAPP_ENV=development npx cap sync android
+    npm run cap:sync:dev
 
-Windows PowerShell：
+测试环境：
 
-    $env:UIAPP_ENV="development"
-    npx cap sync android
+    npm run cap:sync:test
 
-正式环境（macOS/Linux）：
+正式环境：
 
-    UIAPP_ENV=production npx cap sync android
+    npm run cap:sync:prod
 
-Windows PowerShell：
+这些命令会先执行 scripts/prepare-config.mjs，将所选环境配置写入 www/remote-config.json，再执行 Capacitor sync。Capacitor 会将该文件复制到 Android assets/public/remote-config.json，供原生 Activity 读取。
 
-    $env:UIAPP_ENV="production"
-    npx cap sync android
-
-同步会将 Capacitor 配置及 Web 资源同步到 Android 工程。本项目使用远程控制台，业务页面由服务器提供；www/index.html 仅为 Capacitor 工程所需的本地占位资源，不代表离线业务能力。
-
-## 5. 设置最低 Android 版本
-
-确认生成的 Android 工程中 minSdkVersion 为 26，且应用模块 minSdk 不低于 26。
-
-compileSdkVersion 和 targetSdkVersion 保持 Capacitor 8 模板及官方兼容要求，不要为了兼容旧设备而降低。
+正式构建前必须确认 production.json 已配置真实 HTTPS 域名。
 
 ## 6. 在 Android Studio 中运行
 
@@ -92,6 +104,10 @@ compileSdkVersion 和 targetSdkVersion 保持 Capacitor 8 模板及官方兼容�
 Android 8/9 设备的 WebView 通常由 Chrome 提供；Android 10 及以上通常使用 Android System WebView。测试设备应保持 WebView 组件更新。
 
 ## 7. 构建 Debug APK
+
+先同步目标环境，例如：
+
+    npm run cap:sync:dev
 
 macOS/Linux：
 
@@ -113,15 +129,18 @@ USB 安装：
 
 ## 8. 构建签名 Release APK
 
+先执行正式环境同步：
+
+    npm run cap:sync:prod
+
 推荐使用 Android Studio：
 
-1. 先执行 production 配置的 Capacitor sync。
-2. 打开 Android 工程。
-3. 选择 Build > Generate Signed Bundle / APK。
-4. 选择 APK。
-5. 创建或选择专用 keystore。
-6. 选择 release 构建类型。
-7. 完成签名并构建。
+1. 打开 Android 工程。
+2. 选择 Build > Generate Signed Bundle / APK。
+3. 选择 APK。
+4. 创建或选择专用 keystore。
+5. 选择 release 构建类型。
+6. 完成签名并构建。
 
 在已正确配置签名参数时，也可以使用 Gradle：
 
@@ -148,7 +167,7 @@ v1.0 不发布 Google Play，不构建推送或离线功能。
 - [ ] Android 最低版本为 API 26。
 - [ ] 图片选择及上传通过真机测试。
 - [ ] 返回键、断网和重试通过测试。
-- [ ] Release 构建关闭 WebView 调试。
+- [ ] TLS 证书错误会取消加载。
 - [ ] APK 使用正式 keystore 签名。
 - [ ] versionCode 已递增。
 - [ ] keystore、密码和本地签名配置未进入 Git。
@@ -161,7 +180,7 @@ v1.0 不发布 Google Play，不构建推送或离线功能。
 
 ### 图片选择器无法打开
 
-先在目标设备验证网页 input type=file 行为及 Capacitor Android WebView 版本。如果默认文件选择能力不足，再按 v1.0 规范引入受控文件选择插件或原生适配。
+确认已使用项目提供的 MainActivity.java，并在真机上验证网页 input type=file 行为。当前 v1.0 支持系统文件选择器的单图选择。
 
 ### Gradle 无法同步
 
@@ -171,5 +190,5 @@ v1.0 不发布 Google Play，不构建推送或离线功能。
 
 - Capacitor 8 环境准备：https://capacitorjs.com/docs/getting-started/environment-setup
 - Capacitor Android：https://capacitorjs.com/docs/android
-- Capacitor 安装与同步：https://capacitorjs.com/docs/getting-started
+- Capacitor 配置：https://capacitorjs.com/docs/config
 - Capacitor 8 更新说明：https://capacitorjs.com/docs/updating/8-0
