@@ -29,6 +29,15 @@ if (!isUnconfigured && (!hasStartUrl || !hasAllowedHosts)) {
   throw new Error('Remote console configuration is incomplete: set both startUrl and allowedHosts.');
 }
 
+function isTailscaleIPv4(hostname) {
+  const octets = hostname.split('.').map(Number);
+  return octets.length === 4
+    && octets.every((octet, index) => /^\\d{1,3}$/.test(hostname.split('.')[index])
+      && octet >= 0 && octet <= 255)
+    && octets[0] === 100
+    && octets[1] >= 64 && octets[1] <= 127;
+}
+
 if (!isUnconfigured) {
   let url;
   try {
@@ -37,8 +46,10 @@ if (!isUnconfigured) {
     throw new Error('startUrl must be a valid absolute URL.');
   }
 
-  if (url.protocol !== 'https:') {
-    throw new Error('The remote console URL must use HTTPS.');
+  const isHttps = url.protocol === 'https:';
+  const isTailscaleHttp = url.protocol === 'http:' && isTailscaleIPv4(url.hostname);
+  if (!isHttps && !isTailscaleHttp) {
+    throw new Error('The remote console URL must use HTTPS, or HTTP on a Tailscale IPv4 address (100.64.0.0/10).');
   }
   if (url.username || url.password) {
     throw new Error('Do not put credentials in startUrl.');
@@ -60,6 +71,6 @@ writeFileSync(outputPath, JSON.stringify({
   environment,
   startUrl,
   allowedHosts
-}, null, 2) + '\n');
+}, null, 2) + '\\n');
 
 console.log(`Prepared ${environment} remote console configuration.`);
