@@ -1,0 +1,24 @@
+{
+  "name": "uiapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android WebView shell for an existing web console",
+  "scripts": {
+    "cap:add:android": "cap add android",
+    "cap:sync:dev": "cross-env UIAPP_ENV=development cap sync android",
+    "cap:sync:test": "cross-env UIAPP_ENV=testing cap sync android",
+    "cap:sync:prod": "cross-env UIAPP_ENV=production cap sync android",
+    "cap:open:android": "cap open android",
+    "doctor": "cap doctor"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.0.0",
+    "@capacitor/core": "8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.0.0",
+    "@types/node": "22.19.1",
+    "cross-env": "10.1.0",
+    "typescript": "5.9.3"
+  }
+}
