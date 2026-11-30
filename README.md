@@ -28,7 +28,9 @@ npm install
 
 ### 3. 配置远程控制台域名
 
-编辑 `config/development.json`、`config/testing.json`、`config/production.json`，将 `YOUR-CONSOLE-DOMAIN` 替换为已部署控制台的真实 HTTPS 主机名，并确保 `allowedHosts` 包含该主机。不要填写 IP、HTTP 地址或任何密钥。
+仓库没有预设或代为托管的 Web 控制台域名。部署并确认控制台 HTTPS 地址后，编辑 `config/development.json`，填写 `startUrl` 和对应的 `allowedHosts`。配置格式和完整操作步骤见 [首次配置远程控制台](docs/first-run-config.md)。
+
+未配置的 development/testing 配置允许生成 APK，但首次启动会显示配置说明页；production 配置未填写真实地址时会拒绝同步，避免生成无法用于正式环境的 APK。
 
 ### 4. 首次生成 Android 工程并应用原生模板
 
@@ -61,6 +63,7 @@ npm run cap:open:android
 ## 文档
 
 - [接口与工程规范 v1.0](docs/interface-spec.md)
+- [首次配置远程控制台](docs/first-run-config.md)
 - [Android APK 构建指南](docs/build-guide.md)
 
 ## 重要说明
