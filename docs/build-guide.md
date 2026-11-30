@@ -30,19 +30,19 @@ npm install
 
 ## 3. 配置远程控制台入口
 
-UIAPP 壳工程不托管 Web 控制台，也没有预设控制台域名。先确认你已部署的控制台 HTTPS 地址，再分别编辑：
+UIAPP 壳工程不托管 Web 控制台，也没有预设控制台域名。先确认你已部署的控制台地址，再分别编辑：
 
 - `config/development.json`
 - `config/testing.json`
 - `config/production.json`
 
-将 `startUrl` 设置为完整 HTTPS URL，并将该 URL 的主机名填写到 `allowedHosts`。初始配置为空；development/testing 空配置允许构建并在 App 启动时显示配置指引，production 空配置会被拒绝。
+将 `startUrl` 设置为完整 HTTPS URL，并将该 URL 的主机名填写到 `allowedHosts`。development 也支持 Tailscale IPv4（100.64.0.0/10）上的 HTTP；当前 Android 网络策略仅为 `100.119.83.7` 开放明文 HTTP。初始配置为空；development/testing 空配置允许构建并在 App 启动时显示配置指引，production 空配置会被拒绝。
 
 完整示例、字段解释和首次启动提示页说明见 [首次配置远程控制台](first-run-config.md)。
 
 约束：
 
-- 不填写具体 IP，不使用 HTTP。
+- HTTPS 可使用域名或 IP；HTTP 仅允许 Tailscale IPv4（100.64.0.0/10），且 Android 网络安全配置必须为目标 IP 单独放行。当前放行 `100.119.83.7`，更换服务器 IP 时同步修改 `native-template/res/xml/network_security_config.xml`。
 - `allowedHosts` 是精确 hostname 白名单，不含协议、路径或通配符；需要跨子域导航时逐个列出。
 - 不要将密码、Cookie、Token 或其他秘密写入配置。
 - 正式发布必须使用 production 配置。
@@ -61,7 +61,7 @@ npm run android:bootstrap
 |---|---|---|
 | `MainActivity.java` | `android/app/src/main/java/com/hyylab/uiapp/MainActivity.java` | WebView、白名单导航、系统图片选择器、返回键和错误重试 |
 | `AndroidManifest.xml` | `android/app/src/main/AndroidManifest.xml` | INTERNET 权限、Launcher Activity、禁止明文流量 |
-| `res/xml/network_security_config.xml` | `android/app/src/main/res/xml/network_security_config.xml` | 仅信任系统 CA，禁止 cleartext HTTP |
+| `res/xml/network_security_config.xml` | `android/app/src/main/res/xml/network_security_config.xml` | 仅信任系统 CA；默认禁止 cleartext，仅对当前 Tailscale IP 开放 HTTP |
 | `minSdkVersion` | `android/variables.gradle` | 自动设置为 26（Android 8.0） |
 
 模板的 Manifest 使用独立的 Android 平台主题，不依赖 Capacitor 默认模板中的主题资源。模板脚本同时将 `android/variables.gradle` 的 `minSdkVersion` 强制设为 26。应用 ID / namespace 必须保持为 `com.hyylab.uiapp`。
@@ -92,7 +92,7 @@ npm run cap:sync:prod
 
 这些命令先运行 `scripts/prepare-config.mjs`，将选定环境的非秘密配置写入 `www/remote-config.json`，再运行 `cap sync android`。Capacitor 会将文件复制到 `android/app/src/main/assets/public/remote-config.json`，供原生 Activity 读取。
 
-development/testing 未配置时会生成空配置并显示警告；APK 启动后展示配置指引页，不会加载占位 URL。production 必须先填写真实 HTTPS URL 和白名单，否则同步会失败。
+development/testing 未配置时会生成空配置并显示警告；APK 启动后展示配置指引页，不会加载占位 URL。production 必须先填写完整 URL 和白名单，否则同步会失败。HTTP 只接受 Tailscale IPv4 地址段（100.64.0.0/10），普通公网或局域网 HTTP 会被拒绝。
 
 生产环境不使用 Capacitor `server.url` / `server.allowNavigation` 承载远程页面；生产 WebView 由自定义 MainActivity 加载配置的 HTTPS URL。
 
@@ -101,8 +101,8 @@ development/testing 未配置时会生成空配置并显示警告；APK 启动�
 模板 Manifest 声明：
 
 - `android.permission.INTERNET`：加载远程控制台及调用其 HTTPS API 的必要权限。
-- `android:usesCleartextTraffic="false"`：禁止明文 HTTP。
-- `android:networkSecurityConfig`：应用网络安全策略，仅信任系统 CA，禁止 cleartext。
+- `android:usesCleartextTraffic="false"`：默认禁止明文 HTTP；`network_security_config.xml` 仅对指定 Tailscale IP 做精确例外。
+- `android:networkSecurityConfig`：应用网络安全策略，仅信任系统 CA，默认禁止 cleartext，仅允许指定 Tailscale IP 的 HTTP。
 - Launcher Activity：`com.hyylab.uiapp.MainActivity`，`exported=true`，符合 Android 12+ 对带 intent-filter Activity 的要求。
 
 没有申请存储读写权限、媒体库权限或相机权限。网页图片上传通过 WebView 的 `onShowFileChooser` 启动系统 `ACTION_GET_CONTENT` 图片选择器，系统将选中的 content URI 回传给网页。该方式不需要广泛存储权限。
@@ -189,10 +189,10 @@ Release APK 通常位于 `android/app/build/outputs/apk/release/app-release.apk`
 
 ## 11. 发布前检查
 
-- [ ] 使用 production 配置，且 URL 为 HTTPS 域名。
+- [ ] 使用 production 配置，URL / host 白名单匹配；若使用 HTTP，确认只用于已明确放行的 Tailscale IP。
 - [ ] `allowedHosts` 仅包含可信主机。
 - [ ] 最低 Android 版本为 API 26。
-- [ ] Manifest 包含 INTERNET 权限并禁止明文流量。
+- [ ] Manifest 包含 INTERNET 权限；网络安全策略默认禁止明文流量，仅允许指定 Tailscale IP。
 - [ ] 图片选择、取消选择和实际上传通过真机测试。
 - [ ] 返回键、断网提示和重试通过测试。
 - [ ] 非白名单链接不会在可信 WebView 内加载。
