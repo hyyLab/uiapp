@@ -5,9 +5,12 @@
   "description": "Android WebView shell for an existing web console",
   "scripts": {
     "cap:add:android": "cap add android",
-    "cap:sync:dev": "cross-env UIAPP_ENV=development cap sync android",
-    "cap:sync:test": "cross-env UIAPP_ENV=testing cap sync android",
-    "cap:sync:prod": "cross-env UIAPP_ENV=production cap sync android",
+    "prepare:dev": "cross-env UIAPP_ENV=development node scripts/prepare-config.mjs",
+    "prepare:test": "cross-env UIAPP_ENV=testing node scripts/prepare-config.mjs",
+    "prepare:prod": "cross-env UIAPP_ENV=production node scripts/prepare-config.mjs",
+    "cap:sync:dev": "npm run prepare:dev && cap sync android",
+    "cap:sync:test": "npm run prepare:test && cap sync android",
+    "cap:sync:prod": "npm run prepare:prod && cap sync android",
     "cap:open:android": "cap open android",
     "doctor": "cap doctor"
   },
@@ -17,7 +20,6 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.0.0",
-    "@types/node": "22.19.1",
     "cross-env": "10.1.0",
     "typescript": "5.9.3"
   }
