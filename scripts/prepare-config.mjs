@@ -10,48 +10,56 @@ const sourcePath = resolve('config', `${environment}.json`);
 const outputPath = resolve('www', 'remote-config.json');
 const config = JSON.parse(readFileSync(sourcePath, 'utf8'));
 
-let url;
-try {
-  url = new URL(config.startUrl);
-} catch {
-  throw new Error('startUrl must be a valid absolute URL.');
-}
+const startUrl = typeof config.startUrl === 'string' ? config.startUrl.trim() : '';
+const allowedHosts = Array.isArray(config.allowedHosts)
+  ? config.allowedHosts.map((host) => typeof host === 'string' ? host.trim() : '')
+  : [];
 
-if (url.protocol !== 'https:') {
-  throw new Error('The remote console URL must use HTTPS.');
-}
+const hasStartUrl = startUrl.length > 0 && !startUrl.includes('YOUR-CONSOLE-DOMAIN');
+const hasAllowedHosts = allowedHosts.length > 0
+  && allowedHosts.every((host) => host.length > 0 && !host.includes('YOUR-CONSOLE-DOMAIN'));
+const isUnconfigured = !hasStartUrl && !hasAllowedHosts;
 
-if (!Array.isArray(config.allowedHosts)
-    || !config.allowedHosts.every((host) => typeof host === 'string' && host.trim().length > 0)) {
-  throw new Error('allowedHosts must be an array of non-empty host strings.');
-}
-
-const placeholderHost = 'YOUR-CONSOLE-DOMAIN';
-const normalizedAllowedHosts = config.allowedHosts.map((host) => host.toLowerCase());
-const isPlaceholder = url.hostname.toLowerCase() === placeholderHost.toLowerCase();
-
-if (environment === 'production'
-    && (isPlaceholder || normalizedAllowedHosts.includes(placeholderHost.toLowerCase()))) {
-  throw new Error('Production console URL has not been configured.');
-}
-
-if (isPlaceholder) {
-  if (!normalizedAllowedHosts.includes(placeholderHost.toLowerCase())) {
-    throw new Error('Placeholder startUrl requires the matching placeholder in allowedHosts.');
-  }
-  console.warn(
-    'WARNING: startUrl is still YOUR-CONSOLE-DOMAIN. The APK will display a configuration '
-    + 'message until a real HTTPS console URL is configured.'
+if (environment === 'production' && isUnconfigured) {
+  throw new Error(
+    'Production console URL is not configured. Set startUrl and allowedHosts in config/production.json.'
   );
-} else if (!normalizedAllowedHosts.includes(url.host.toLowerCase())) {
-  throw new Error('startUrl host must be included in allowedHosts.');
+}
+if (!isUnconfigured && (!hasStartUrl || !hasAllowedHosts)) {
+  throw new Error('Remote console configuration is incomplete: set both startUrl and allowedHosts.');
+}
+
+if (!isUnconfigured) {
+  let url;
+  try {
+    url = new URL(startUrl);
+  } catch {
+    throw new Error('startUrl must be a valid absolute URL.');
+  }
+
+  if (url.protocol !== 'https:') {
+    throw new Error('The remote console URL must use HTTPS.');
+  }
+  if (url.username || url.password) {
+    throw new Error('Do not put credentials in startUrl.');
+  }
+
+  const normalizedAllowedHosts = allowedHosts.map((host) => host.toLowerCase());
+  if (!normalizedAllowedHosts.includes(url.hostname.toLowerCase())) {
+    throw new Error('startUrl hostname must be included in allowedHosts.');
+  }
+} else {
+  console.warn(
+    `WARNING: ${environment} remote console is not configured. The APK will show setup instructions `
+    + 'instead of opening a website. Set startUrl and allowedHosts, then sync and rebuild.'
+  );
 }
 
 mkdirSync(resolve('www'), { recursive: true });
 writeFileSync(outputPath, JSON.stringify({
   environment,
-  startUrl: config.startUrl,
-  allowedHosts: config.allowedHosts
+  startUrl,
+  allowedHosts
 }, null, 2) + '\n');
 
 console.log(`Prepared ${environment} remote console configuration.`);
