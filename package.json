@@ -8,6 +8,7 @@
     "prepare:dev": "cross-env UIAPP_ENV=development node scripts/prepare-config.mjs",
     "prepare:test": "cross-env UIAPP_ENV=testing node scripts/prepare-config.mjs",
     "prepare:prod": "cross-env UIAPP_ENV=production node scripts/prepare-config.mjs",
+    "native:apply": "node scripts/apply-native-template.mjs",
     "cap:sync:dev": "npm run prepare:dev && cap sync android",
     "cap:sync:test": "npm run prepare:test && cap sync android",
     "cap:sync:prod": "npm run prepare:prod && cap sync android",
