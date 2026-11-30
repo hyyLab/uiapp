@@ -1,0 +1,5 @@
+{
+  "environment": "production",
+  "startUrl": "https://YOUR-CONSOLE-DOMAIN/",
+  "allowedHosts": ["YOUR-CONSOLE-DOMAIN"]
+}
