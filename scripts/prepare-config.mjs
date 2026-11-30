@@ -48,7 +48,8 @@ if (!isUnconfigured) {
   }
 
   const isHttps = url.protocol === 'https:';
-  const isTailscaleHttp = url.protocol === 'http:' && isTailscaleIPv4(url.hostname);
+  const isTailscaleHttp = environment !== 'production'
+    && url.protocol === 'http:' && isTailscaleIPv4(url.hostname);
   if (!isHttps && !isTailscaleHttp) {
     throw new Error('The remote console URL must use HTTPS, or HTTP on a Tailscale IPv4 address (100.64.0.0/10).');
   }
