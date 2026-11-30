@@ -1,6 +1,6 @@
 {
   "environment": "development",
-  "startUrl": "http://100.119.83.7:17788",
+  "startUrl": "http://100.119.83.7:17788/#/live",
   "allowedHosts": [
     "100.119.83.7"
   ]
