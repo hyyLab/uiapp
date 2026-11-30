@@ -3,10 +3,10 @@ import { resolve } from 'node:path';
 
 const environment = process.env.UIAPP_ENV ?? 'development';
 if (!['development', 'testing', 'production'].includes(environment)) {
-  throw new Error(\`Unsupported UIAPP_ENV: \${environment}\`);
+  throw new Error('Unsupported UIAPP_ENV: ' + environment);
 }
 
-const sourcePath = resolve('config', \`\${environment}.json\`);
+const sourcePath = resolve('config', environment + '.json');
 const outputPath = resolve('www', 'remote-config.json');
 const config = JSON.parse(readFileSync(sourcePath, 'utf8'));
 
@@ -62,7 +62,7 @@ if (!isUnconfigured) {
   }
 } else {
   console.warn(
-    \`WARNING: \${environment} remote console is not configured. The APK will show setup instructions \`
+    'WARNING: ' + environment + ' remote console is not configured. The APK will show setup instructions '
     + 'instead of opening a website. Set startUrl and allowedHosts, then sync and rebuild.'
   );
 }
@@ -74,4 +74,4 @@ writeFileSync(outputPath, JSON.stringify({
   allowedHosts
 }, null, 2) + '\n');
 
-console.log(\`Prepared \${environment} remote console configuration.\`);
+console.log('Prepared ' + environment + ' remote console configuration.');
