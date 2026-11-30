@@ -64,8 +64,9 @@ public class MainActivity extends Activity {
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme();
                 String host = uri.getHost();
 
-                if ("https".equalsIgnoreCase(scheme) && host != null
-                        && allowedHosts.contains(host.toLowerCase(Locale.ROOT))) {
+                if (host != null && allowedHosts.contains(host.toLowerCase(Locale.ROOT))
+                        && ("https".equalsIgnoreCase(scheme)
+                        || ("http".equalsIgnoreCase(scheme) && isTailscaleIPv4(host)))) {
                     return false;
                 }
 
@@ -115,6 +116,28 @@ public class MainActivity extends Activity {
         webView.loadUrl(startUrl);
     }
 
+    private static boolean isTailscaleIPv4(String hostname) {
+        String[] octets = hostname.split("\\.", -1);
+        if (octets.length != 4) {
+            return false;
+        }
+        int[] values = new int[4];
+        try {
+            for (int i = 0; i < octets.length; i++) {
+                if (octets[i].isEmpty() || !octets[i].matches("[0-9]{1,3}")) {
+                    return false;
+                }
+                values[i] = Integer.parseInt(octets[i]);
+                if (values[i] > 255) {
+                    return false;
+                }
+            }
+        } catch (NumberFormatException exception) {
+            return false;
+        }
+        return values[0] == 100 && values[1] >= 64 && values[1] <= 127;
+    }
+
     private boolean readRemoteConfig() {
         try (InputStream input = getAssets().open("public/remote-config.json")) {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -134,7 +157,11 @@ public class MainActivity extends Activity {
 
             Uri parsed = Uri.parse(startUrl);
             String parsedHost = parsed.getHost();
-            if (!"https".equalsIgnoreCase(parsed.getScheme())
+            String scheme = parsed.getScheme();
+            boolean allowedScheme = "https".equalsIgnoreCase(scheme)
+                    || ("http".equalsIgnoreCase(scheme) && parsedHost != null
+                    && isTailscaleIPv4(parsedHost));
+            if (!allowedScheme
                     || parsedHost == null
                     || !allowedHosts.contains(parsedHost.toLowerCase(Locale.ROOT))
                     || startUrl.contains("YOUR-CONSOLE-DOMAIN")) {
@@ -149,11 +176,11 @@ public class MainActivity extends Activity {
 
     private void showConfigurationError() {
         TextView message = new TextView(this);
-        message.setText("UIAPP 尚未配置远程控制台地址。\n\n"
-                + "请在电脑上编辑仓库 config/development.json：\n"
-                + "1. 将 startUrl 设置为控制台的真实 HTTPS 完整地址。\n"
-                + "2. 将 allowedHosts 设置为该地址的主机名（不含 https:// 和路径）。\n"
-                + "3. 在仓库根目录执行 npm run cap:sync:dev，再重新构建并安装 APK。\n\n"
+        message.setText("UIAPP 尚未配置远程控制台地址。\\n\\n"
+                + "请在电脑上编辑仓库 config/development.json：\\n"
+                + "1. 将 startUrl 设置为控制台的 HTTPS 地址，或 Tailscale IPv4 的 HTTP 地址。\\n"
+                + "2. 将 allowedHosts 设置为该地址的主机名（不含协议和路径）。\\n"
+                + "3. 在仓库根目录执行 npm run cap:sync:dev，再重新构建并安装 APK。\\n\\n"
                 + "当前版本不支持在手机内输入或保存地址。详细步骤见 docs/first-run-config.md。");
         message.setGravity(Gravity.CENTER);
         message.setTextSize(16);
