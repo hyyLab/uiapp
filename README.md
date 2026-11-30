@@ -33,11 +33,10 @@ npm install
 ### 4. 首次生成 Android 工程并应用原生模板
 
 ```bash
-npm run cap:add:android
-npm run native:apply
+npm run android:bootstrap
 ```
 
-模板脚本会安装自定义 MainActivity、AndroidManifest 权限/Activity 声明和禁止明文流量的网络安全配置。首次生成后的 `android/` 工程应纳入版本控制；之后克隆该仓库即可直接使用，不必再次执行 `cap:add:android`。若主动重新生成 Android 工程，再执行一次 `npm run native:apply`。
+模板脚本会安装自定义 MainActivity、AndroidManifest 权限/Activity 声明和禁止明文流量的网络安全配置。`android:bootstrap` 会依次生成 Android 工程并应用原生模板。每台新克隆的工作区执行一次即可；若主动删除并重新生成 `android/`，再次执行该命令。
 
 ### 5. 同步环境配置
 

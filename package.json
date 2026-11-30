@@ -13,7 +13,8 @@
     "cap:sync:test": "npm run prepare:test && cap sync android",
     "cap:sync:prod": "npm run prepare:prod && cap sync android",
     "cap:open:android": "cap open android",
-    "doctor": "cap doctor"
+    "doctor": "cap doctor",
+    "android:bootstrap": "npm run cap:add:android && npm run native:apply"
   },
   "dependencies": {
     "@capacitor/android": "8.0.0",

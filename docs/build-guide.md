@@ -50,11 +50,10 @@ npm install
 首次克隆后执行：
 
 ```bash
-npm run cap:add:android
-npm run native:apply
+npm run android:bootstrap
 ```
 
-第一条命令由 Capacitor 8 生成完整的 `android/` Gradle 工程；第二条命令从 `native-template/` 安装以下文件：
+`android:bootstrap` 先由 Capacitor 8 生成完整的 `android/` Gradle 工程，再从 `native-template/` 安装以下文件：
 
 | 模板 | 安装目标 | 用途 |
 |---|---|---|
@@ -66,7 +65,7 @@ npm run native:apply
 
 **重要：** `native:apply` 会完整替换生成工程的 AndroidManifest.xml。若你自行增加了其他原生组件或权限，应先将变更合并进 `native-template/AndroidManifest.xml`，再运行模板脚本。
 
-首次生成并应用模板后，应将整个 `android/` 工程提交到 Git（排除 local.properties、build 输出、签名文件等本地内容）。这样后续克隆者无需再次执行 `cap add android`；只需 `npm install` 后同步和构建。若主动删除并重建了 `android/`，需重新执行 `npm run native:apply`。
+当前仓库不提交 Capacitor 生成的 `android/` 目录。每个新克隆工作区都必须先执行一次 `npm run android:bootstrap`；该命令不需要 Android SDK，只负责生成 Gradle 工程骨架并安装模板。之后执行环境同步，再使用 Android Studio / Gradle Wrapper 构建。若主动删除并重建了 `android/`，重新执行 `npm run android:bootstrap`。
 
 ## 5. 生成环境配置并同步 Capacitor
 
