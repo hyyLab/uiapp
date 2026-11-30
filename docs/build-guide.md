@@ -24,7 +24,7 @@ https://capacitorjs.com/docs/getting-started/environment-setup
 
     git clone https://github.com/hyyLab/UIAPP.git
     cd UIAPP
-    npm ci
+    npm install
 
 首次创建 Android 原生工程时（仓库还没有 android/ 目录）：
 
