@@ -149,8 +149,12 @@ public class MainActivity extends Activity {
 
     private void showConfigurationError() {
         TextView message = new TextView(this);
-        message.setText("UIAPP 尚未配置远程控制台地址。\n\n请在构建前设置对应环境的 config/*.json，"
-                + "并重新执行 Capacitor 同步和 APK 构建。");
+        message.setText("UIAPP 尚未配置远程控制台地址。\n\n"
+                + "请在电脑上编辑仓库 config/development.json：\n"
+                + "1. 将 startUrl 设置为控制台的真实 HTTPS 完整地址。\n"
+                + "2. 将 allowedHosts 设置为该地址的主机名（不含 https:// 和路径）。\n"
+                + "3. 在仓库根目录执行 npm run cap:sync:dev，再重新构建并安装 APK。\n\n"
+                + "当前版本不支持在手机内输入或保存地址。详细步骤见 docs/first-run-config.md。");
         message.setGravity(Gravity.CENTER);
         message.setTextSize(16);
         message.setPadding(32, 32, 32, 32);
