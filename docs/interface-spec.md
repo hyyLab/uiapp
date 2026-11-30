@@ -1,12 +1,15 @@
 # UIAPP 接口与工程规范 v1.0
 
-状态：已冻结（2026-12-01）
+- 状态：**已冻结**
+- 冻结日期：2026-12-01
+- 项目：hyyLab/UIAPP
+- 形态：Capacitor 8 Android 工程 + 自定义原生 WebView Activity，加载既有远程 Web 控制台
 
 ## 1. 已确认需求
 
 | 项目 | 决策 |
 |---|---|
-| 技术 | Capacitor 8 |
+| 技术 | Capacitor 8 工程体系；生产页面由原生 Android WebView 加载 |
 | 最低 Android | Android 8.0 / API 26 |
 | 控制台地址 | 部署时填写 HTTPS URL 占位符；禁止写入具体 IP |
 | 登录 | 不需要，纯自用 |
@@ -15,29 +18,33 @@
 | 推送 | 不实现 |
 | 离线 | 不支持，依赖网络访问远程控制台 |
 
-## 2. 架构边界
+## 2. 架构与职责
 
-Android App 通过 Capacitor Android Runtime 提供 WebView 容器，加载既有远程 Web 控制台。
+Capacitor 8 用于管理 Android 平台工程、依赖同步和构建；生产环境由自定义 Android Activity 创建 WebView，直接加载环境配置指定的远程控制台。
 
-- Web 控制台负责页面、业务逻辑、HTTP API 和图片上传流程。
-- Android 壳负责应用生命周期、WebView、系统返回键、网络错误反馈及文件选择兼容。
-- 服务端继续提供控制台、业务 API 和上传接口。
+采用自定义 WebView 的原因：Capacitor 官方将 server.url 和 server.allowNavigation 定义为开发/Live Reload 用途，不建议用于生产。因此生产 APK 不使用这两个配置承载远程站点。
+
+- Web 控制台：页面、业务逻辑、HTTP API、图片上传界面与服务端交互。
+- Android 壳：启动 WebView、可信域名导航控制、系统返回键、网络错误反馈、图片文件选择。
+- Capacitor：Android 原生工程生成/同步及 Gradle 构建体系。
+- 服务端：继续提供控制台、业务 API 和上传接口。
 
 不开发账号体系、推送、离线同步、独立原生业务页面或复杂 JSBridge。
 
 ## 3. 技术与版本
 
-- Capacitor 8.x；所有 @capacitor 包使用一致版本并锁定精确版本。
-- Node.js 22 或更高版本。
+- Capacitor：8.x；所有 @capacitor 包使用一致版本并锁定精确版本。
+- Node.js：22 或更高版本。
 - Android Studio、Android SDK 使用 Capacitor 8 官方支持版本。
 - minSdkVersion 固定为 26。
 - compileSdkVersion / targetSdkVersion 遵循 Capacitor 8 官方模板，不自行降级。
 - 使用 Android 工程自带的 Gradle Wrapper。
+- 生产 WebView 入口实现模板位于 native-template/MainActivity.java。
 
 ## 4. 项目结构
 
     UIAPP/
-    ├── android/                 # Capacitor 生成的原生工程
+    ├── android/                 # npx cap add android 生成的原生工程
     ├── config/
     │   ├── development.json
     │   ├── testing.json
@@ -45,14 +52,15 @@ Android App 通过 Capacitor Android Runtime 提供 WebView 容器，加载既�
     ├── docs/
     │   ├── interface-spec.md
     │   └── build-guide.md
+    ├── native-template/
+    │   └── MainActivity.java    # 复制到生成工程，替换默认 Activity
     ├── resources/
-    ├── src/
-    │   ├── config/app-config.ts
-    │   └── types/app-config.d.ts
-    ├── www/index.html
+    ├── scripts/
+    │   └── prepare-config.mjs   # 生成 Android assets 使用的环境配置
+    ├── www/
+    │   └── index.html           # Capacitor 同步所需本地占位入口
     ├── capacitor.config.ts
-    ├── package.json
-    └── README.md
+    └── package.json
 
 ## 5. 加载地址配置
 
@@ -63,40 +71,44 @@ Android App 通过 Capacitor Android Runtime 提供 WebView 容器，加载既�
 
 正式部署时替换为真实 HTTPS 域名。构建通过 UIAPP_ENV 选择环境；未指定时默认 development。Release 构建必须显式选择 production。
 
-Capacitor server.url 加载远程控制台，server.allowNavigation 仅允许配置中的可信主机。生产环境禁止 HTTP、忽略证书错误或放宽到任意域名。
+scripts/prepare-config.mjs 在 Capacitor sync 前将选定环境的非秘密配置写入 www/remote-config.json。同步后，原生 Activity 从 Android assets/public/remote-config.json 读取配置并加载 startUrl。
+
+生产环境不使用 Capacitor server.url 或 server.allowNavigation；不使用 HTTP，不忽略证书错误，也不放宽到任意域名。
 
 配置只保存非秘密信息，不得保存密码、Token、Cookie 等凭据。
 
-## 6. WebView 与导航
+## 6. WebView 与导航规则
 
-1. App 启动后加载所选环境的 startUrl。
-2. 非白名单外部链接交由系统浏览器处理或阻止，不得留在可信 WebView 中。
-3. 系统返回键优先返回 Web 历史记录；无历史记录时按 Android App 退出行为处理。
-4. 加载失败、超时或无网络时显示错误状态和重试入口，不允许静默白屏。
-5. 不实现离线业务；网络恢复后用户可重新加载远程控制台。
-6. 不复制或重写现有业务 API 和页面逻辑。
+1. App 启动后读取本地打包的 remote-config.json，并加载 startUrl。
+2. WebView 内仅允许 HTTPS 且 host 精确匹配 allowedHosts 的页面继续加载。
+3. 非白名单链接交由系统浏览器处理；不允许任意外部页面留在可信 WebView 中。
+4. 系统返回键优先返回 Web 历史记录；无历史记录时按 Android App 退出行为处理。
+5. 主页面加载失败时显示错误反馈和重试入口，不允许静默白屏。
+6. 不实现离线业务；网络恢复后用户可重新加载远程控制台。
+7. 不复制或重写现有业务 API 和页面逻辑。
 
 ## 7. 图片上传
 
-图片上传由既有 Web 控制台发起，Android 壳负责确保 HTML 文件选择流程在 Android WebView 中可用。
+图片上传由既有 Web 控制台发起，Android 壳负责处理 HTML 文件选择流程。
 
 验收要求：
-- 网页 input type=file 可以调起系统文件/媒体选择界面。
-- 可以选择设备图片并回传网页。
+- 网页 input type=file 可调起系统文件选择器。
+- 可选择设备图片并将 URI 回传网页。
 - 取消选择不会导致页面卡死。
-- 选择图片后既有网页上传流程能够完成。
-- 不申请无关的存储、相机或麦克风权限。
-- 如目标设备默认文件选择能力不满足验收，再增加专用文件选择插件或原生 WebChromeClient 适配。
+- 既有网页上传流程能够完成上传。
+- 使用 Android 系统文件选择器，不为普通图片选择申请无关存储权限。
+- 第一阶段限制为图片选择，不承诺相机拍摄或多选。
 
 ## 8. 安全边界
 
 - 生产控制台及 API 使用 HTTPS。
 - 使用明确的可信域名白名单。
-- 不允许任意外部页面获得可信 WebView 的原生桥接能力。
-- 不关闭 TLS 证书校验。
-- 正式构建关闭 WebView 远程调试。
+- 外部链接交由系统浏览器处理。
+- 不关闭 TLS 证书校验；证书错误必须取消加载。
+- 禁止混合内容。
 - 不记录敏感请求头、Cookie 或用户文件内容。
 - APK 不内置服务端密钥。
+- WebView 仅开启网页正常运行所需的 JavaScript 和 DOM Storage；文件系统访问保持关闭。
 
 ## 9. 构建与发布
 
@@ -116,9 +128,9 @@ Capacitor server.url 加载远程控制台，server.allowNavigation 仅允许配
 - [ ] 返回键符合规范。
 - [ ] 无网络/服务端不可用时有错误反馈和重试入口。
 - [ ] 非白名单域名不会在可信 WebView 内加载。
-- [ ] 正式构建仅使用 HTTPS 且关闭调试。
+- [ ] HTTPS 证书错误会取消加载。
 - [ ] Release APK 可签名并自行安装。
 
 ## 11. v1.0 范围外
 
-推送通知、离线缓存/同步、账号登录、应用商店发布和独立原生业务页面均不属于 v1.0。新增需求需单独变更规范。
+推送通知、离线缓存/同步、账号登录、应用商店发布、相机拍摄、多图选择和独立原生业务页面均不属于 v1.0。新增需求需单独变更规范。
