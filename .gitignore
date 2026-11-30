@@ -1,0 +1,22 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Android / Gradle local state
+android/.gradle/
+android/local.properties
+android/**/build/
+android/captures/
+android/.idea/
+android/.kotlin/
+
+# Signing material
+*.jks
+*.keystore
+keystore.properties
+
+# IDE
+.idea/
+.vscode/
