@@ -25,6 +25,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 public class MainActivity extends Activity {
@@ -63,7 +64,8 @@ public class MainActivity extends Activity {
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme();
                 String host = uri.getHost();
 
-                if ("https".equalsIgnoreCase(scheme) && host != null && allowedHosts.contains(host)) {
+                if ("https".equalsIgnoreCase(scheme) && host != null
+                        && allowedHosts.contains(host.toLowerCase(Locale.ROOT))) {
                     return false;
                 }
 
@@ -127,13 +129,14 @@ public class MainActivity extends Activity {
             startUrl = config.getString("startUrl");
             JSONArray hosts = config.getJSONArray("allowedHosts");
             for (int i = 0; i < hosts.length(); i++) {
-                allowedHosts.add(hosts.getString(i));
+                allowedHosts.add(hosts.getString(i).toLowerCase(Locale.ROOT));
             }
 
             Uri parsed = Uri.parse(startUrl);
+            String parsedHost = parsed.getHost();
             if (!"https".equalsIgnoreCase(parsed.getScheme())
-                    || parsed.getHost() == null
-                    || !allowedHosts.contains(parsed.getHost())
+                    || parsedHost == null
+                    || !allowedHosts.contains(parsedHost.toLowerCase(Locale.ROOT))
                     || startUrl.contains("YOUR-CONSOLE-DOMAIN")) {
                 throw new IllegalStateException("Remote console URL is missing or invalid");
             }
