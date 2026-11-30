@@ -11,7 +11,7 @@
 |---|---|
 | 技术 | Capacitor 8 工程体系；生产页面由原生 Android WebView 加载 |
 | 最低 Android | Android 8.0 / API 26 |
-| 控制台地址 | 部署后填写真实 HTTPS URL；仓库初始配置为空，禁止写入具体 IP |
+| 控制台地址 | 部署后填写真实 HTTPS URL；开发环境可使用明确放行的 Tailscale IPv4 HTTP 地址 |
 | 登录 | 不需要，纯自用 |
 | 分发 | 自行安装 Release APK，不上架 |
 | 文件上传 | 必须支持网页选择图片并上传 |
@@ -70,24 +70,24 @@ Capacitor 8 用于管理 Android 平台工程、依赖同步和构建；生产�
 - startUrl: ""
 - allowedHosts: []
 
-部署并确认控制台 HTTPS 地址后，填写对应环境的真实 URL 和精确 hostname 白名单。不得填写具体 IP、HTTP 地址或通配符。
+部署并确认控制台地址后，填写对应环境的真实 URL 和精确 hostname 白名单。HTTPS 可用域名或 IP；HTTP 仅允许 Tailscale IPv4（100.64.0.0/10），且 Android 网络安全配置必须为目标 IP 单独放行。
 
 development/testing 未配置时，配置同步允许生成空的 remote-config.json，APK 启动后显示配置指引页，不尝试加载空地址。当前 v1.0 不支持在手机内输入或保存地址；需在电脑上编辑 config 文件、重新执行对应的 Capacitor sync、重新构建并安装 APK。
 
-production 配置必须包含真实 HTTPS startUrl，且 startUrl 的 hostname 必须包含在 allowedHosts 中；未配置或校验失败时，正式环境同步必须终止。
+production 配置必须包含有效 startUrl，且 startUrl 的 hostname 必须包含在 allowedHosts 中；未配置或校验失败时，正式环境同步必须终止。普通 HTTP 地址会被拒绝。
 
 构建通过 UIAPP_ENV 选择环境；未指定时默认 development。Release 构建必须显式选择 production。
 
 scripts/prepare-config.mjs 在 Capacitor sync 前将选定环境的非秘密配置写入 www/remote-config.json。同步后，原生 Activity 从 Android assets/public/remote-config.json 读取配置并加载 startUrl。
 
-生产环境不使用 Capacitor server.url 或 server.allowNavigation；不使用 HTTP，不忽略证书错误，也不放宽到任意域名。
+生产环境不使用 Capacitor server.url 或 server.allowNavigation；不允许普通 HTTP，不忽略证书错误，也不放宽到任意域名。
 
 配置只保存非秘密信息，不得保存密码、Token、Cookie 等凭据。
 
 ## 6. WebView 与导航规则
 
 1. App 启动后读取本地打包的 remote-config.json，并加载 startUrl。
-2. WebView 内仅允许 HTTPS 且 host 精确匹配 allowedHosts 的页面继续加载。
+2. WebView 内仅允许 HTTPS，或 Tailscale IPv4 上的 HTTP，且 host 必须精确匹配 allowedHosts 的页面继续加载。
 3. 非白名单链接交由系统浏览器处理；不允许任意外部页面留在可信 WebView 中。
 4. 系统返回键优先返回 Web 历史记录；无历史记录时按 Android App 退出行为处理。
 5. 主页面加载失败时显示错误反馈和重试入口，不允许静默白屏。
@@ -108,7 +108,7 @@ scripts/prepare-config.mjs 在 Capacitor sync 前将选定环境的非秘密配�
 
 ## 8. 安全边界
 
-- 生产控制台及 API 使用 HTTPS。
+- 生产控制台及 API 使用 HTTPS；开发环境允许通过 Tailscale 隧道访问明确配置的 HTTP 服务。
 - 使用明确的可信域名白名单。
 - 外部链接交由系统浏览器处理。
 - 不关闭 TLS 证书校验；证书错误必须取消加载。
