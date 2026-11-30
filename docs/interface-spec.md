@@ -11,7 +11,7 @@
 |---|---|
 | 技术 | Capacitor 8 工程体系；生产页面由原生 Android WebView 加载 |
 | 最低 Android | Android 8.0 / API 26 |
-| 控制台地址 | 部署时填写 HTTPS URL 占位符；禁止写入具体 IP |
+| 控制台地址 | 部署后填写真实 HTTPS URL；仓库初始配置为空，禁止写入具体 IP |
 | 登录 | 不需要，纯自用 |
 | 分发 | 自行安装 Release APK，不上架 |
 | 文件上传 | 必须支持网页选择图片并上传 |
@@ -51,6 +51,7 @@ Capacitor 8 用于管理 Android 平台工程、依赖同步和构建；生产�
     │   └── production.json
     ├── docs/
     │   ├── interface-spec.md
+    │   ├── first-run-config.md
     │   └── build-guide.md
     ├── native-template/
     │   └── MainActivity.java    # 复制到生成工程，替换默认 Activity
@@ -64,12 +65,18 @@ Capacitor 8 用于管理 Android 平台工程、依赖同步和构建；生产�
 
 ## 5. 加载地址配置
 
-各环境配置文件提供 startUrl 和 allowedHosts。初始值必须使用域名占位符，不得填写具体 IP：
+各环境配置文件提供 startUrl 和 allowedHosts。仓库初始值为空：
 
-- startUrl: https://YOUR-CONSOLE-DOMAIN/
-- allowedHosts: [YOUR-CONSOLE-DOMAIN]
+- startUrl: ""
+- allowedHosts: []
 
-正式部署时替换为真实 HTTPS 域名。构建通过 UIAPP_ENV 选择环境；未指定时默认 development。Release 构建必须显式选择 production。
+部署并确认控制台 HTTPS 地址后，填写对应环境的真实 URL 和精确 hostname 白名单。不得填写具体 IP、HTTP 地址或通配符。
+
+development/testing 未配置时，配置同步允许生成空的 remote-config.json，APK 启动后显示配置指引页，不尝试加载空地址。当前 v1.0 不支持在手机内输入或保存地址；需在电脑上编辑 config 文件、重新执行对应的 Capacitor sync、重新构建并安装 APK。
+
+production 配置必须包含真实 HTTPS startUrl，且 startUrl 的 hostname 必须包含在 allowedHosts 中；未配置或校验失败时，正式环境同步必须终止。
+
+构建通过 UIAPP_ENV 选择环境；未指定时默认 development。Release 构建必须显式选择 production。
 
 scripts/prepare-config.mjs 在 Capacitor sync 前将选定环境的非秘密配置写入 www/remote-config.json。同步后，原生 Activity 从 Android assets/public/remote-config.json 读取配置并加载 startUrl。
 
