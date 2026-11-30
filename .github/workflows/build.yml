@@ -56,6 +56,9 @@ jobs:
       - name: Generate Android project and apply native template
         run: npm run android:bootstrap
 
+      - name: Sync development configuration into Android assets
+        run: npm run cap:sync:dev
+
       - name: Build Debug APK
         run: |
           cd android

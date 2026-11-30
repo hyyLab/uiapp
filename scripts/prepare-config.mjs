@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const environment = process.env.UIAPP_ENV ?? 'development';
@@ -21,6 +21,7 @@ if (environment === 'production' && config.startUrl.includes('YOUR-CONSOLE-DOMAI
   throw new Error('Production console URL has not been configured.');
 }
 
+mkdirSync(resolve('www'), { recursive: true });
 writeFileSync(outputPath, JSON.stringify({
   environment,
   startUrl: config.startUrl,

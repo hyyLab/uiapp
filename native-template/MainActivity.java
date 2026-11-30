@@ -6,6 +6,8 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
+import android.view.Gravity;
 import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
 import android.webkit.ValueCallback;
@@ -14,6 +16,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.TextView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -25,6 +28,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class MainActivity extends Activity {
+    private static final String TAG = "UIAPP";
     private static final int FILE_PICKER_REQUEST = 4102;
 
     private WebView webView;
@@ -35,7 +39,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        readRemoteConfig();
+
+        if (!readRemoteConfig()) {
+            showConfigurationError();
+            return;
+        }
 
         webView = new WebView(this);
         setContentView(webView);
@@ -105,7 +113,7 @@ public class MainActivity extends Activity {
         webView.loadUrl(startUrl);
     }
 
-    private void readRemoteConfig() {
+    private boolean readRemoteConfig() {
         try (InputStream input = getAssets().open("public/remote-config.json")) {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             byte[] chunk = new byte[4096];
@@ -125,12 +133,25 @@ public class MainActivity extends Activity {
             Uri parsed = Uri.parse(startUrl);
             if (!"https".equalsIgnoreCase(parsed.getScheme())
                     || parsed.getHost() == null
-                    || !allowedHosts.contains(parsed.getHost())) {
-                throw new IllegalStateException("Invalid remote console URL configuration");
+                    || !allowedHosts.contains(parsed.getHost())
+                    || startUrl.contains("YOUR-CONSOLE-DOMAIN")) {
+                throw new IllegalStateException("Remote console URL is missing or invalid");
             }
+            return true;
         } catch (Exception exception) {
-            throw new IllegalStateException("Unable to read assets/public/remote-config.json", exception);
+            Log.e(TAG, "Unable to load remote console configuration", exception);
+            return false;
         }
+    }
+
+    private void showConfigurationError() {
+        TextView message = new TextView(this);
+        message.setText("UIAPP 尚未配置远程控制台地址。\n\n请在构建前设置对应环境的 config/*.json，"
+                + "并重新执行 Capacitor 同步和 APK 构建。");
+        message.setGravity(Gravity.CENTER);
+        message.setTextSize(16);
+        message.setPadding(32, 32, 32, 32);
+        setContentView(message);
     }
 
     private void openExternal(Uri uri) {
@@ -147,7 +168,11 @@ public class MainActivity extends Activity {
                 .setMessage("请检查网络连接后重试。")
                 .setCancelable(false)
                 .setNegativeButton("退出", (dialog, which) -> finish())
-                .setPositiveButton("重试", (dialog, which) -> webView.reload())
+                .setPositiveButton("重试", (dialog, which) -> {
+                    if (webView != null) {
+                        webView.reload();
+                    }
+                })
                 .show());
     }
 
