@@ -1,0 +1,5 @@
+{
+  "environment": "development",
+  "startUrl": "https://YOUR-CONSOLE-DOMAIN/",
+  "allowedHosts": ["YOUR-CONSOLE-DOMAIN"]
+}
