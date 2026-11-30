@@ -19,7 +19,7 @@ UIAPP 是远程 Web 控制台的 Android 壳工程，不包含控制台页面或
 - `startUrl`：完整控制台 URL，可以包含端口和路径。
 - `allowedHosts`：允许留在 App 内 WebView 加载的精确主机名，填写 hostname 或 IP，不带协议、端口、路径或尾部斜杠。
 - 两者的主机名必须一致；白名单仍然是精确匹配，不支持通配符。
-- HTTPS 可用于正常域名或 IP。HTTP 仅允许 Tailscale IPv4 地址段 `100.64.0.0/10`，其他 HTTP 地址会被配置脚本拒绝。
+- HTTPS 可用于正常域名或 IP。development/testing 的 HTTP 仅允许 Tailscale IPv4 地址段 `100.64.0.0/10`，其他 HTTP 地址会被配置脚本拒绝；production 始终要求 HTTPS。
 - 当前 Android 网络安全配置仅对 `100.119.83.7` 开放明文 HTTP；其他主机仍禁止明文流量。若更换 Tailscale 服务器 IP，需同步更新 `native-template/res/xml/network_security_config.xml` 中的精确 IP。
 - HTTP 流量在 Tailscale 隧道内传输，但应用层本身没有 TLS；请确保服务仅通过 Tailscale 网络暴露，不要将该 HTTP 端口开放到公网。
 
