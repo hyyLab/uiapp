@@ -3,10 +3,10 @@ import { resolve } from 'node:path';
 
 const environment = process.env.UIAPP_ENV ?? 'development';
 if (!['development', 'testing', 'production'].includes(environment)) {
-  throw new Error(`Unsupported UIAPP_ENV: ${environment}`);
+  throw new Error(\`Unsupported UIAPP_ENV: \${environment}\`);
 }
 
-const sourcePath = resolve('config', `${environment}.json`);
+const sourcePath = resolve('config', \`\${environment}.json\`);
 const outputPath = resolve('www', 'remote-config.json');
 const config = JSON.parse(readFileSync(sourcePath, 'utf8'));
 
@@ -30,10 +30,11 @@ if (!isUnconfigured && (!hasStartUrl || !hasAllowedHosts)) {
 }
 
 function isTailscaleIPv4(hostname) {
-  const octets = hostname.split('.').map(Number);
-  return octets.length === 4
-    && octets.every((octet, index) => /^\\d{1,3}$/.test(hostname.split('.')[index])
-      && octet >= 0 && octet <= 255)
+  const parts = hostname.split('.');
+  const octets = parts.map(Number);
+  return parts.length === 4
+    && parts.every((part, index) => /^[0-9]{1,3}$/.test(part)
+      && octets[index] >= 0 && octets[index] <= 255)
     && octets[0] === 100
     && octets[1] >= 64 && octets[1] <= 127;
 }
@@ -61,7 +62,7 @@ if (!isUnconfigured) {
   }
 } else {
   console.warn(
-    `WARNING: ${environment} remote console is not configured. The APK will show setup instructions `
+    \`WARNING: \${environment} remote console is not configured. The APK will show setup instructions \`
     + 'instead of opening a website. Set startUrl and allowedHosts, then sync and rebuild.'
   );
 }
@@ -71,6 +72,6 @@ writeFileSync(outputPath, JSON.stringify({
   environment,
   startUrl,
   allowedHosts
-}, null, 2) + '\\n');
+}, null, 2) + '\n');
 
-console.log(`Prepared ${environment} remote console configuration.`);
+console.log(\`Prepared \${environment} remote console configuration.\`);
