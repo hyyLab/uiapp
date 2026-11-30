@@ -36,7 +36,7 @@ npm install
 npm run android:bootstrap
 ```
 
-模板脚本会安装自定义 MainActivity、AndroidManifest 权限/Activity 声明和禁止明文流量的网络安全配置。`android:bootstrap` 会依次生成 Android 工程并应用原生模板。每台新克隆的工作区执行一次即可；若主动删除并重新生成 `android/`，再次执行该命令。
+模板脚本会安装自定义 MainActivity、AndroidManifest 权限/Activity 声明、禁止明文流量的网络安全配置，并将 `minSdkVersion` 设置为 26（Android 8.0）。`android:bootstrap` 会依次生成 Android 工程并应用原生模板。每台新克隆的工作区执行一次即可；若主动删除并重新生成 `android/`，再次执行该命令。
 
 ### 5. 同步环境配置
 

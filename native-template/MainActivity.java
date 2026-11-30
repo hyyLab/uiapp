@@ -18,6 +18,7 @@ import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
@@ -106,9 +107,14 @@ public class MainActivity extends Activity {
 
     private void readRemoteConfig() {
         try (InputStream input = getAssets().open("public/remote-config.json")) {
-            byte[] bytes = new byte[input.available()];
-            int count = input.read(bytes);
-            JSONObject config = new JSONObject(new String(bytes, 0, count, StandardCharsets.UTF_8));
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            byte[] chunk = new byte[4096];
+            int count;
+            while ((count = input.read(chunk)) != -1) {
+                output.write(chunk, 0, count);
+            }
+            JSONObject config = new JSONObject(
+                    new String(output.toByteArray(), StandardCharsets.UTF_8));
 
             startUrl = config.getString("startUrl");
             JSONArray hosts = config.getJSONArray("allowedHosts");

@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 const projectRoot = process.cwd();
@@ -37,4 +37,18 @@ for (const [source, target] of mappings) {
   console.log(`Applied ${source} -> ${target.slice(projectRoot.length + 1)}`);
 }
 
+const variablesGradle = resolve(androidRoot, 'variables.gradle');
+if (!existsSync(variablesGradle)) {
+  throw new Error('android/variables.gradle not found; cannot enforce minSdkVersion 26.');
+}
+const variablesContent = readFileSync(variablesGradle, 'utf8');
+if (!/\bminSdkVersion\s*=\s*\d+/.test(variablesContent)) {
+  throw new Error('Could not find minSdkVersion assignment in android/variables.gradle.');
+}
+writeFileSync(
+  variablesGradle,
+  variablesContent.replace(/(\bminSdkVersion\s*=\s*)\d+/, '$1 26')
+);
+
+console.log('Set minSdkVersion=26 (Android 8.0).');
 console.log('Native UIAPP template applied. Re-run this command after regenerating android/.');

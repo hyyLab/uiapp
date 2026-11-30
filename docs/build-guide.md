@@ -60,8 +60,9 @@ npm run android:bootstrap
 | `MainActivity.java` | `android/app/src/main/java/com/hyylab/uiapp/MainActivity.java` | WebView、白名单导航、系统图片选择器、返回键和错误重试 |
 | `AndroidManifest.xml` | `android/app/src/main/AndroidManifest.xml` | INTERNET 权限、Launcher Activity、禁止明文流量 |
 | `res/xml/network_security_config.xml` | `android/app/src/main/res/xml/network_security_config.xml` | 仅信任系统 CA，禁止 cleartext HTTP |
+| `minSdkVersion` | `android/variables.gradle` | 自动设置为 26（Android 8.0） |
 
-模板的 Manifest 使用独立的 Android 平台主题，不依赖 Capacitor 默认模板中的主题资源。应用 ID / namespace 必须保持为 `com.hyylab.uiapp`。
+模板的 Manifest 使用独立的 Android 平台主题，不依赖 Capacitor 默认模板中的主题资源。模板脚本同时将 `android/variables.gradle` 的 `minSdkVersion` 强制设为 26。应用 ID / namespace 必须保持为 `com.hyylab.uiapp`。
 
 **重要：** `native:apply` 会完整替换生成工程的 AndroidManifest.xml。若你自行增加了其他原生组件或权限，应先将变更合并进 `native-template/AndroidManifest.xml`，再运行模板脚本。
 
