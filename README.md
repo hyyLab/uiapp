@@ -5,7 +5,7 @@ UIAPP 是一个自用 Android WebView 壳，用于打开既有远程 Web 控制�
 ## v1.0 范围
 
 - Capacitor 8 管理 Android 工程和 Gradle 构建
-- 原生 Android WebView 加载远程 HTTPS 控制台
+- 原生 Android WebView 加载远程 HTTPS 控制台；开发环境也支持通过 Tailscale 访问指定内网 HTTP 地址
 - 最低 Android 8.0（API 26）
 - 按 development / testing / production 配置入口 URL 和精确 host 白名单
 - 网页图片上传通过 Android 系统文件选择器完成
@@ -28,7 +28,7 @@ npm install
 
 ### 3. 配置远程控制台域名
 
-仓库没有预设或代为托管的 Web 控制台域名。部署并确认控制台 HTTPS 地址后，编辑 `config/development.json`，填写 `startUrl` 和对应的 `allowedHosts`。配置格式和完整操作步骤见 [首次配置远程控制台](docs/first-run-config.md)。
+仓库没有预设或代为托管的 Web 控制台域名。部署并确认控制台地址后，编辑 `config/development.json`，填写 `startUrl` 和对应的 `allowedHosts`。支持 HTTPS；HTTP 仅允许 Tailscale IPv4（100.64.0.0/10），且 Android 网络策略只放行当前配置的 `100.119.83.7`。配置格式和完整操作步骤见 [首次配置远程控制台](docs/first-run-config.md)。
 
 未配置的 development/testing 配置允许生成 APK，但首次启动会显示配置说明页；production 配置未填写真实地址时会拒绝同步，避免生成无法用于正式环境的 APK。
 
@@ -38,7 +38,7 @@ npm install
 npm run android:bootstrap
 ```
 
-模板脚本会安装自定义 MainActivity、AndroidManifest 权限/Activity 声明、禁止明文流量的网络安全配置，并将 `minSdkVersion` 设置为 26（Android 8.0）。`android:bootstrap` 会依次生成 Android 工程并应用原生模板。每台新克隆的工作区执行一次即可；若主动删除并重新生成 `android/`，再次执行该命令。
+模板脚本会安装自定义 MainActivity、AndroidManifest 权限/Activity 声明、默认禁止明文流量、仅对配置的 Tailscale IP 开放 HTTP 的网络安全配置，并将 `minSdkVersion` 设置为 26（Android 8.0）。`android:bootstrap` 会依次生成 Android 工程并应用原生模板。每台新克隆的工作区执行一次即可；若主动删除并重新生成 `android/`，再次执行该命令。
 
 ### 5. 同步环境配置
 
